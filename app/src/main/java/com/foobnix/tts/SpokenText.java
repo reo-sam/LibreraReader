@@ -72,7 +72,15 @@ public final class SpokenText {
         this.page = page;
         final List<Piece> result = new ArrayList<Piece>();
         for (int i = 0; i < parts.length; i++) {
-            final String text = parts[i] == null ? "" : parts[i].trim();
+            String text = parts[i] == null ? "" : parts[i].trim();
+            // Cut at the "!" of “Excellent!” said he, the part after it begins with the quote
+            // that closes the one before
+            final int close = sentences ? closing(text) : 0;
+            if (close > 0 && !result.isEmpty()) {
+                final Piece before = result.remove(result.size() - 1);
+                result.add(new Piece(before.part, before.from, before.text + text.substring(0, close)));
+                text = text.substring(close).trim();
+            }
             if (!hasLetters(text)) {
                 continue;
             }
@@ -161,12 +169,10 @@ public final class SpokenText {
             i--;
         }
         final char last = text.charAt(i);
-        if (".!?\u2026\u0964\u0965\u3002\uFF01\uFF1F\u06D4\u061F".indexOf(last) >= 0) {
-            return false;
-        }
         if (";:,\u2013\u2014-".indexOf(last) >= 0) {
             return true;
         }
+        // “Excellent!” said he: whatever it stopped at, a small letter is not a beginning
         final String next = pieces.get(at + 1).text;
         for (int j = 0; j < next.length(); j++) {
             if (Character.isLetterOrDigit(next.charAt(j))) {
@@ -174,6 +180,16 @@ public final class SpokenText {
             }
         }
         return false;
+    }
+
+    /** How many closing quotes and brackets a part begins with; a straight one closes before a space. */
+    private static int closing(final String text) {
+        int n = 0;
+        while (n < text.length() && "\u201D\u2019\u00BB)]\"'".indexOf(text.charAt(n)) >= 0) {
+            n++;
+        }
+        final boolean straight = n > 0 && "\"'".indexOf(text.charAt(n - 1)) >= 0;
+        return straight && n < text.length() && !Character.isWhitespace(text.charAt(n)) ? 0 : n;
     }
 
     private String join(final int from, final int to) {

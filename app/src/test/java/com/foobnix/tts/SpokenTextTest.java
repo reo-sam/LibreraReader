@@ -59,6 +59,19 @@ public class SpokenTextTest {
     }
 
     @Test
+    public void whatIsSaidStaysWithWhoSaidIt() {
+        final SpokenText spoken = new SpokenText();
+        spoken.prepare("b", 0, new String[]{"He put it away.", "\u201CExcellent!", "\u201D said Lord Wen-hui.",
+                "\"Is it?", "\" asked the cook.", "\"It is.", "\"", "\"Good.", "\""}, 0, true);
+        spoken.started(1);
+        assertArrayEquals(new String[]{"He put it away.", "\u201CExcellent!\u201D said Lord Wen-hui."}, spoken.lines());
+        spoken.started(4);
+        assertArrayEquals(new String[]{"\u201CExcellent!\u201D said Lord Wen-hui.", "\"Is it?\" asked the cook."}, spoken.lines());
+        spoken.started(7);
+        assertArrayEquals(new String[]{"\"It is.\"", "\"Good.\""}, spoken.lines());
+    }
+
+    @Test
     public void nothingReadGivesNothing() {
         final SpokenText spoken = new SpokenText();
         assertNull(spoken.lines());
