@@ -10,6 +10,10 @@ public class AppBookmark implements MyPath.RelativePath {
     public String text;
     public String pt; // page text, to find the bookmark page when the book is re-laid out (font size change)
 
+    /** The sentence TTS was reading when the bookmark was made, and the one before it. */
+    public String line;
+    public String prevLine;
+
     public float p;
     public long t;
     public boolean isF = false;
@@ -39,6 +43,25 @@ public class AppBookmark implements MyPath.RelativePath {
 
     public String getText() {
         return text;
+    }
+
+    /** What TTS was reading, the sentence before first; empty for a bookmark made otherwise. */
+    public String getSpoken() {
+        final String before = prevLine == null ? "" : prevLine.trim();
+        final String now = line == null ? "" : line.trim();
+        return (before + " " + now).trim();
+    }
+
+    /**
+     * The bookmark as a list shows it: its text, and the words it was made on. The label a quick
+     * bookmark is given instead of a text gives way to them.
+     */
+    public String getShown(final String quick) {
+        final String spoken = getSpoken();
+        if (spoken.isEmpty()) {
+            return text;
+        }
+        return text == null || text.trim().isEmpty() || text.equals(quick) ? spoken : text + "\n" + spoken;
     }
 
     /** Made on another device the book may be elsewhere there: here it is the synced copy. */

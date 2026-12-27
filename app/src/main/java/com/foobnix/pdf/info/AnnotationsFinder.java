@@ -9,6 +9,7 @@ import com.foobnix.model.AppSP;
 
 import org.ebookdroid.core.codec.CodecDocument;
 import org.ebookdroid.core.codec.CodecPage;
+import org.ebookdroid.droids.foliate.codec.FoliateDocument;
 import org.ebookdroid.droids.mupdf.codec.TextWord;
 
 import java.util.ArrayList;
@@ -44,6 +45,9 @@ public class AnnotationsFinder {
 
     /** The book being read. Both reading modes have one open at a time, as the engines do. */
     private static volatile AnnotationsFinder current;
+
+    /** How many pages either side of the one its percentage points at a mark is looked for on. */
+    private static final int NEAR = 12;
 
     private final String bookPath;
 
@@ -135,11 +139,23 @@ public class AnnotationsFinder {
             }
             // A CFI names the characters themselves; the engine says where they are now, and
             // answers with nothing when they are not on this page.
-            if (TxtUtils.isNotEmpty(annotation.cfi)) {
+            if (TxtUtils.isNotEmpty(annotation.cfi) && document instanceof FoliateDocument) {
                 return page.getLocationRects(annotation.cfi);
             }
-            // Nothing finer than the words. Find which page they are on, once, then look for
-            // them among that page's own words.
+            // Nothing finer than the words, and the letters around them. The percentage says
+            // which pages to look on; nothing is searched for on the others, so a book with
+            // hundreds of marks opens as fast as one with none.
+            if (TxtUtils.isNotEmpty(annotation.text)
+                    && (TxtUtils.isNotEmpty(annotation.before) || TxtUtils.isNotEmpty(annotation.after))) {
+                final int count = document != null ? document.getPageCount() : 0;
+                final int near = count > 0 ? Math.round(annotation.p * count) - 1 : annotation.page;
+                if (Math.abs(near - pageIndex) > Math.max(NEAR, count * 3 / 100)) {
+                    return Collections.emptyList();
+                }
+                return findMark(page.getText(), annotation);
+            }
+            // A mark made before those letters were kept. Find which page it is on, once, then
+            // look for the words among that page's own.
             if (TxtUtils.isNotEmpty(annotation.text)) {
                 if (pageOf(document, annotation) != pageIndex) {
                     return Collections.emptyList();
@@ -212,6 +228,7 @@ public class AnnotationsFinder {
     /** The selected words as the text they spell, for finding them again and for the list. */
     public static String textOf(final List<? extends TextWord> words) {
         final StringBuilder out = new StringBuilder();
+        boolean cut = false;
         for (TextWord word : words) {
             if (word == null || word.w == null) {
                 continue;
@@ -220,12 +237,70 @@ public class AnnotationsFinder {
             if (w.length() == 0) {
                 continue;
             }
-            if (out.length() > 0) {
+            if (cut) {
+                // The other half of a word the layout cut at the end of a line
+                out.setLength(out.length() - 1);
+            } else if (out.length() > 0) {
                 out.append(' ');
             }
             out.append(w);
+            cut = word.cut && w.endsWith("-");
         }
         return out.toString();
+    }
+
+    /**
+     * The letters before and after the words selected, kept with a mark so it is found again
+     * where it was made and not at the first place with the same words: {before, after}.
+     */
+    public static String[] contextOf(final TextWord[][] lines, final TextWord first, final TextWord last) {
+        final List<TextWord> words = wordsOf(lines);
+        final int from = indexOf(words, first, 0);
+        final int to = indexOf(words, last, Math.max(0, from));
+        if (from < 0 || to < 0) {
+            return new String[]{"", ""};
+        }
+        return MarkMatcher.context(textsOf(words), from, to);
+    }
+
+    private static int indexOf(final List<TextWord> words, final TextWord word, final int from) {
+        for (int i = from; word != null && i < words.size(); i++) {
+            final TextWord there = words.get(i);
+            if (there == word || there.w.equals(word.w) && Math.abs(there.left - word.left) < 0.002f
+                    && Math.abs(there.top - word.top) < 0.002f) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static List<TextWord> wordsOf(final TextWord[][] lines) {
+        final List<TextWord> words = new ArrayList<TextWord>();
+        if (lines != null) {
+            for (TextWord[] line : lines) {
+                for (TextWord word : line) {
+                    if (word != null && word.w != null && word.w.trim().length() > 0) {
+                        words.add(word);
+                    }
+                }
+            }
+        }
+        return words;
+    }
+
+    private static List<String> textsOf(final List<TextWord> words) {
+        final List<String> texts = new ArrayList<String>(words.size());
+        for (TextWord word : words) {
+            texts.add(word.w);
+        }
+        return texts;
+    }
+
+    /** A mark's rectangles on a page, one per line, or none when it is not on it. */
+    private static List<RectF> findMark(final TextWord[][] lines, final AppAnnotation annotation) {
+        final List<TextWord> words = wordsOf(lines);
+        final int[] found = MarkMatcher.find(textsOf(words), annotation.text, annotation.before, annotation.after);
+        return found == null ? new ArrayList<RectF>() : mergeLines(words.subList(found[0], found[1] + 1));
     }
 
     /**

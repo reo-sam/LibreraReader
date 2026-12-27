@@ -1,0 +1,103 @@
+# Builds this fork's APK: Librera's F-Droid flavour (MuPDF, no Google services) for arm64 phones,
+# under an ID of its own, so it installs beside Librera and not over it.
+name: Fork APK
+
+on:
+  push:
+    branches: [notes-and-highlights]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORK_ID: com.reosam.librera
+  FORK_NAME: Librera Notes
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      # The key every build is signed with, so each installs as an update of the last. Without the
+      # secret a key is made for this one build, good for trying it out only.
+      - name: Signing key and build settings
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          mkdir -p ~/.gradle
+          if [ -n "$SIGNING_KEY" ]; then
+            echo "$SIGNING_KEY" | base64 -d > "$RUNNER_TEMP/fork.p12"
+          else
+            echo "::warning::No SIGNING_KEY secret: this APK cannot be updated by a later build"
+            keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/fork.p12" -alias fork \
+              -storepass librera-notes -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Librera Notes"
+          fi
+          cat >> ~/.gradle/gradle.properties <<PROPS
+          RELEASE_STORE_FILE=$RUNNER_TEMP/fork.p12
+          RELEASE_STORE_PASSWORD=librera-notes
+          RELEASE_KEY_ALIAS=fork
+          RELEASE_KEY_PASSWORD=librera-notes
+          librera_ndk_dir=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}
+          PROPS
+
+      - name: Native libraries built before
+        id: native
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/jniLibs
+          key: native-arm64-${{ hashFiles('Builder/jni/**', 'Builder/link_to_mupdf_1.28.6.sh') }}
+
+      # Upstream's own script, for the one ABI. It links the libraries in; they are copied instead,
+      # so they can be kept for the next build.
+      - name: MuPDF and the other native libraries
+        if: steps.native.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends mesa-common-dev libxcursor-dev libxrandr-dev \
+            libxinerama-dev libglu1-mesa-dev libxi-dev pkg-config libgl-dev
+          sed -E '/^"\$NDK" .*APP_ABI=(armeabi-v7a|x86|x86_64) /d; s/^("\$NDK" .*APP_ABI=arm64-v8a .*)&$/\1 -j4/' \
+            Builder/link_to_mupdf_1.28.6.sh > Builder/link_arm64.sh
+          grep -n 'APP_ABI=' Builder/link_arm64.sh
+          MAKEFLAGS=-j4 bash Builder/link_arm64.sh
+          rm -rf app/src/main/jniLibs
+          mkdir -p app/src/main/jniLibs
+          cp -r Builder/mupdf-1.28.6/platform/librera/libs/arm64-v8a app/src/main/jniLibs/
+          ls -l app/src/main/jniLibs/arm64-v8a
+          test -f app/src/main/jniLibs/arm64-v8a/libmupdf.so
+
+      - name: Tests
+        run: >
+          ./gradlew --console=plain :app:testFdroidReleaseUnitTest
+          --tests 'com.foobnix.tts.SpokenTextTest' --tests 'com.foobnix.pdf.info.MarkMatcherTest'
+          "-PforkId=$FORK_ID" "-PforkName=$FORK_NAME"
+
+      - name: APK
+        run: |
+          ./gradlew --console=plain :app:assembleFdroidRelease -x lintVitalFdroidRelease \
+            "-PforkId=$FORK_ID" "-PforkName=$FORK_NAME"
+          mkdir -p out
+          cp app/build/outputs/apk/fdroid/release/*arm64-v8a*.apk "out/Librera-Notes-${{ github.run_number }}.apk"
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$TOOLS/aapt2" dump badging out/*.apk | grep -E "^package|application-label:|native-code"
+          "$TOOLS/apksigner" verify --print-certs out/*.apk
+          unzip -l out/*.apk | grep 'lib/'
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: librera-notes-apk
+          path: out/*.apk
+          if-no-files-found: error

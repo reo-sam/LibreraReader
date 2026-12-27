@@ -3,6 +3,7 @@ package com.foobnix.pdf.info.wrapper;
 import android.content.pm.ApplicationInfo;
 import android.widget.TextView;
 import org.ebookdroid.droids.foliate.codec.FoliateDocument;
+import org.ebookdroid.droids.mupdf.codec.TextWord;
 import org.ebookdroid.droids.pdfium.codec.PdfiumAnnots;
 import org.ebookdroid.droids.pdfium.codec.PdfiumDocument;
 import org.ebookdroid.droids.djvu.codec.DjvuDocument;
@@ -1282,12 +1283,15 @@ public abstract class DocumentController {
      *
      * @param page0 the page the selection is on, 0-based
      * @param rects the selected rectangles, each normalized to the page
+     * @param words the selected words
+     * @param pageText all the words of the page they are on
      */
-    public AppAnnotation createAnnotation(final int page0, final List<RectF> rects, final String text,
-                                          final AnnotationType type, final String color) {
+    public AppAnnotation createAnnotation(final int page0, final List<RectF> rects, final List<TextWord> words,
+                                          final TextWord[][] pageText, final AnnotationType type, final String color) {
         if (rects == null || rects.isEmpty()) {
             return null;
         }
+        final String text = AnnotationsFinder.textOf(words);
         final AppAnnotation annotation = new AppAnnotation(getCurrentBook().getPath());
         annotation.setType(type);
         annotation.color = color;
@@ -1297,6 +1301,11 @@ public abstract class DocumentController {
         if (isTextFormat()) {
             // Reflowable: the rectangles mean nothing at another font size, so the characters
             // have to be named instead - exactly if the engine can, by the page's text if not.
+            // The letters around them are kept either way: they are what finds the mark again
+            // when the book is read with the other engine.
+            final String[] around = AnnotationsFinder.contextOf(pageText, words.get(0), words.get(words.size() - 1));
+            annotation.before = around[0];
+            annotation.after = around[1];
             final CodecDocument doc = getCodecDocument();
             final String cfi = doc != null ? doc.getLocation(page0 + 1, rects) : null;
             if (TxtUtils.isNotEmpty(cfi)) {
@@ -1310,7 +1319,26 @@ public abstract class DocumentController {
         AnnotationsData.get().add(annotation);
         AnnotationsFinder.invalidate();
         LOG.d("createAnnotation", annotation);
+        final ResultResponse<AppAnnotation> made = onMarkMade;
+        onMarkMade = null;
+        if (made != null) {
+            activity.runOnUiThread(() -> made.onResultRecive(annotation));
+        }
         return annotation;
+    }
+
+    /** Told, once, of the next mark made: the note is written on a mark that is already there. */
+    private volatile ResultResponse<AppAnnotation> onMarkMade;
+
+    /** Marks the words selected, in Librera's own store whatever the book, and hands the mark over. */
+    public void markSelected(final int color, final AnnotationType type, final ResultResponse<AppAnnotation> made) {
+        onMarkMade = made;
+        underlineText(color, 2.0f, type);
+    }
+
+    /** Whether the mark being made is to be handed over, which one inside a PDF cannot be. */
+    protected boolean isMarkAwaited() {
+        return onMarkMade != null;
     }
 
     // page is estimated by percent, returns the nearest page (+-10) with the text, else with the page text

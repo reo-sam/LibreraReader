@@ -646,7 +646,7 @@ public class VerticalModeController extends DocumentController {
             LOG.d("Can't underlineText");
             return;
         }
-        if (!isAnnotationsInsideDocument()) {
+        if (!isAnnotationsInsideDocument() || isMarkAwaited()) {
             markSelection(color, type);
             return;
         }
@@ -722,7 +722,7 @@ public class VerticalModeController extends DocumentController {
                     try {
                         final List<RectF> rects = AnnotationsFinder.mergeLines(words);
                         final AppAnnotation annotation = createAnnotation(index, rects,
-                                AnnotationsFinder.textOf(words), type, colorText);
+                                words, page.texts, type, colorText);
                         if (annotation == null) {
                             return;
                         }

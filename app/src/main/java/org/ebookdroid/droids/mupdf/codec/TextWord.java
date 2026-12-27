@@ -10,6 +10,8 @@ public class TextWord extends RectF {
     public String w;
     private RectF original;
     public int number;
+    /** Cut at the end of a line by the layout: its last "-" is not the author's. */
+    public boolean cut;
 
     public TextWord() {
         super();

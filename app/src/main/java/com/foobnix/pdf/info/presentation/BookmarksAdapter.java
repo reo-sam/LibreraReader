@@ -81,6 +81,11 @@ public class BookmarksAdapter extends BaseAdapter {
         public String getLocation() {
             return mark.cfi;
         }
+
+        @Override
+        public String getShown(final String quick) {
+            return mark.hasNote() ? text + "\n" + mark.note.trim() : text;
+        }
     }
 
     private final List<AppBookmark> objects;
@@ -158,12 +163,13 @@ public class BookmarksAdapter extends BaseAdapter {
             // Shown as it is on the page, after the page it is on, as every bookmark row is
             final SpannableStringBuilder text = new SpannableStringBuilder();
             text.append(String.valueOf(bookmark.getPage(controller.getPageCount()))).append(": ");
-            text.append(styled(((Mark) bookmark).mark));
+            text.append(withNote(((Mark) bookmark).mark));
             textView.setText(text);
         } else if (bookmark.isF) {
             textView.setText("{" + bookmark.getPage(controller.getPageCount()) + "}" + ": " + bookmark.text);
         } else {
-            textView.setText(bookmark.getPage(controller.getPageCount()) + ": " + bookmark.text);
+            textView.setText(bookmark.getPage(controller.getPageCount()) + ": "
+                    + bookmark.getShown(context.getString(R.string.fast_bookmark)));
         }
 
         pageView.setText(pageNumber);
@@ -226,7 +232,15 @@ public class BookmarksAdapter extends BaseAdapter {
      * colour it was made with - so the list reads as what the reader actually marked.
      */
     public static void styleAsMark(final TextView textView, final AppAnnotation mark) {
-        textView.setText(styled(mark));
+        textView.setText(withNote(mark));
+    }
+
+    /** A mark's words as they are on the page, and under them what was written beside them. */
+    public static CharSequence withNote(final AppAnnotation mark) {
+        if (!mark.hasNote()) {
+            return styled(mark);
+        }
+        return new SpannableStringBuilder(styled(mark)).append("\n\u270E ").append(mark.note.trim());
     }
 
     /** A mark's words, styled the way {@link #styleAsMark} shows them. */

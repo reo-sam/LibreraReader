@@ -74,6 +74,22 @@ public class AnnotationsPainter {
         }
     }
 
+    /** A dot at the end of a mark that has a note, in the mark's colour. */
+    public static synchronized void drawNote(final Canvas canvas, final RectF last, final AppAnnotation annotation) {
+        if (canvas == null || last == null || annotation == null || !annotation.hasNote()) {
+            return;
+        }
+        final float radius = Dips.dpToPx(4);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(parseColor(annotation.color));
+        paint.setAlpha(255);
+        canvas.drawCircle(last.right, last.top, radius, paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Dips.dpToPx(1));
+        paint.setColor(Color.DKGRAY);
+        canvas.drawCircle(last.right, last.top, radius, paint);
+    }
+
     /** The form the reading settings keep a colour in, so a mark's is readable in the JSON. */
     public static String toHex(final int color) {
         return String.format("#%06X", 0xFFFFFF & color);

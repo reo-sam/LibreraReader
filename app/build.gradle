@@ -124,9 +124,10 @@ android {
         fdroid {
             minSdk = libs.versions.minSdk.get().toInteger()
             dimension = "version"
-            applicationId = "com.foobnix.pro.pdf.reader"
+            // A fork built with its own ID and name installs beside Librera (-PforkId=, -PforkName=)
+            applicationId = project.findProperty("forkId") ?: "com.foobnix.pro.pdf.reader"
             manifestPlaceholders = [
-                    appName      : "Librera FD",
+                    appName      : project.findProperty("forkName") ?: "Librera FD",
                     appIcon      : "@mipmap/icon_pdf_pro",
                     appRoundIcon : "@mipmap/icon_pdf_pro",
                     appWebClientId: "",

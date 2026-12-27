@@ -165,12 +165,23 @@ public class TTSEngine {
             LOG.d("fastTTSBookmakr skip");
             return null;
         }
-        boolean hasBookmark = BookmarksData.get()
-                                           .hasBookmark(bookPath, page, pages);
+        // While a book is read aloud the bookmark is for the sentence, not the page: it keeps the
+        // words, and a page takes as many as there are sentences to keep
+        final String[] spoken = TTSEngine.get().isPlaying() && !TTSEngine.get().isMp3()
+                && SpokenText.get().isOn(bookPath, page - 1) ? SpokenText.get().lines() : null;
+        boolean hasBookmark = spoken != null ? BookmarksData.get().hasBookmarkOn(bookPath, spoken[1])
+                : BookmarksData.get().hasBookmark(bookPath, page, pages);
 
         if (!hasBookmark) {
             final AppBookmark bookmark =
                     new AppBookmark(bookPath, c.getString(R.string.fast_bookmark), MyMath.percent(page, pages));
+            if (spoken != null) {
+                bookmark.prevLine = spoken[0];
+                bookmark.line = spoken[1];
+                // Finds the page again after another font size; the page's own text, where the
+                // caller has it, takes its place
+                bookmark.pt = spoken[1];
+            }
             BookmarksData.get()
                          .add(bookmark);
 
@@ -769,6 +780,16 @@ public class TTSEngine {
         }
     }
 
+    /** The parts without the signs that steer the reading and are never spoken. */
+    private static String[] speakable(final String[] parts) {
+        final String[] result = new String[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            result[i] = parts[i].contains(TxtUtils.TTS_SKIP) ? ""
+                    : parts[i].replace(TxtUtils.TTS_STOP, "").replace(TxtUtils.TTS_NEXT, "");
+        }
+        return result;
+    }
+
     @TargetApi(Build.VERSION_CODES.LOLLIPOP) private void speekLocked(final String text) {
         this.text = text;
 
@@ -811,6 +832,8 @@ public class TTSEngine {
 
         if (AppState.get().ttsPauseDuration > 0 && text.contains(TxtUtils.TTS_PAUSE)) {
             String[] parts = text.split(TxtUtils.TTS_PAUSE);
+            SpokenText.get().prepare(AppSP.get().lastBookPath, AppSP.get().lastBookPage, speakable(parts),
+                                     AppSP.get().lastBookParagraph, AppState.get().ttsReadBySentences);
             ttsEngine.playSilence(0l, TextToSpeech.QUEUE_FLUSH, mapTemp);
             for (int i = AppSP.get().lastBookParagraph; i < parts.length; i++) {
 
@@ -850,6 +873,8 @@ public class TTSEngine {
             ttsEngine.playSilence(0L, TextToSpeech.QUEUE_ADD, map);
         } else {
             String textToPlay = text.replace(TxtUtils.TTS_PAUSE, "");
+            SpokenText.get().prepare(AppSP.get().lastBookPath, AppSP.get().lastBookPage,
+                                     new String[]{textToPlay}, 0, false);
             LOG.d("pageHTML-parts-single", text);
             ttsEngine.speak(textToPlay, TextToSpeech.QUEUE_FLUSH, map);
         }

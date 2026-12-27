@@ -260,11 +260,14 @@ public class EventDraw implements IEvent {
             return;
         }
         for (final AnnotationsFinder.Drawn mark : page.marks) {
+            RectF last = null;
             for (final RectF normalized : mark.rects) {
                 final RectF rect = page.getPageRegion(pageBounds, new RectF(normalized));
                 rect.offset(-viewState.viewBase.x, -viewState.viewBase.y);
                 AnnotationsPainter.draw(canvas, rect, mark.annotation);
+                last = rect;
             }
+            AnnotationsPainter.drawNote(canvas, last, mark.annotation);
         }
     }
 

@@ -163,6 +163,35 @@
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:background="@android:drawable/list_selector_background"
+            android:id="@+id/onNote"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="@dimen/wh_button_small"
+                android:layout_height="@dimen/wh_button_small"
+                android:src="@drawable/glyphicons_151_square_edit"
+                android:tint="@color/tint_gray" />
+
+            <TextView
+                android:id="@+id/noteText"
+
+                style="@style/textLink"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="35dip"
+                android:gravity="center_vertical"
+                android:paddingLeft="10dip"
+                android:singleLine="true"
+                android:text="@string/bookmark_with_text"
+                android:textSize="15sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:background="@android:drawable/list_selector_background"
             android:id="@+id/onAddToBookmark"
             android:orientation="horizontal">
 

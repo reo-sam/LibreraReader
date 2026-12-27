@@ -25,9 +25,10 @@ import java.io.File;
  *     themselves, so the mark is on the same words at any size. This is the only exact anchor a
  *     reflowable book can have.</li>
  * <li><b>{@link #pt}</b> - a reflowable book laid out by MuPDF, which can name nothing finer.
- *     The page text finds the page the way a bookmark does, and {@link #text} is then looked for
- *     among that page's words. It finds the sentence; after a large font change it may sit a line
- *     out.</li>
+ *     The words themselves are looked for on the pages around the place the percentage points
+ *     at, by their letters, with the letters {@link #before} and {@link #after} them telling them
+ *     from the same words elsewhere; see {@link com.foobnix.pdf.info.MarkMatcher}. A mark made
+ *     before those were kept is found by the page text, the way a bookmark is.</li>
  * </ul>
  */
 public class AppAnnotation implements MyPath.RelativePath {
@@ -62,6 +63,13 @@ public class AppAnnotation implements MyPath.RelativePath {
     /** A reflowable book's page text, when MuPDF did. */
     public String pt = "";
 
+    /** The letters before and after the marked words, that tell them from the same words elsewhere. */
+    public String before = "";
+    public String after = "";
+
+    /** What the reader wrote beside it, in the margin so to speak. */
+    public String note = "";
+
     /** Which device's file this was read from, so it can be removed from the right one. */
     transient public File file;
 
@@ -90,6 +98,10 @@ public class AppAnnotation implements MyPath.RelativePath {
 
     public void setType(final AnnotationType type) {
         this.type = type.ordinal();
+    }
+
+    public boolean hasNote() {
+        return note != null && note.trim().length() > 0;
     }
 
     /** Whether this mark knows exactly which characters it is on. */

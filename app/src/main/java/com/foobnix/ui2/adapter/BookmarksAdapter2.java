@@ -62,7 +62,7 @@ public class BookmarksAdapter2 extends AppRecycleAdapter<AppBookmark, BookmarksV
         if (item instanceof BookmarksAdapter.Mark) {
             BookmarksAdapter.styleAsMark(holder.text, ((BookmarksAdapter.Mark) item).mark);
         } else {
-            holder.text.setText(item.text);
+            holder.text.setText(item.getShown(holder.text.getContext().getString(R.string.fast_bookmark)));
         }
         holder.remove.setOnClickListener(new OnClickListener() {
 

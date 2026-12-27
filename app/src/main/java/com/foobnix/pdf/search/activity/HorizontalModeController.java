@@ -932,7 +932,7 @@ public abstract class HorizontalModeController extends DocumentController {
                         final int docPage = docPageOf(page, entry.getKey());
                         final List<RectF> rects = AnnotationsFinder.mergeLines(entry.getValue());
                         final AppAnnotation annotation = createAnnotation(docPage, rects,
-                                AnnotationsFinder.textOf(entry.getValue()), type, colorText);
+                                entry.getValue(), PageImageState.get().pagesText.get(docPage), type, colorText);
                         if (annotation == null) {
                             continue;
                         }

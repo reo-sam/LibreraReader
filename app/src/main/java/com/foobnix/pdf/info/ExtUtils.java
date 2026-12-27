@@ -1537,7 +1537,7 @@ public class ExtUtils {
             result.append(file.getName() + "\n\n");
             int number = 1;
             for (final AppBookmark book : bookmarksByBook) {
-                result.append(String.format("%s. %s\n", number++, book.getText().trim()));
+                result.append(String.format("%s. %s\n", number++, book.getShown(a.getString(R.string.fast_bookmark)).trim()));
             }
             intent.putExtra(Intent.EXTRA_TEXT, result.toString());
         }
@@ -1560,7 +1560,7 @@ public class ExtUtils {
             int number = 1;
             List<AppBookmark> bookmarksByBook = BookmarksData.get().getBookmarksByBook(path);
             for (final AppBookmark book : bookmarksByBook) {
-                result.append(String.format("%s. %s\n", number++, book.getText().trim()));
+                result.append(String.format("%s. %s\n", number++, book.getShown(a.getString(R.string.fast_bookmark)).trim()));
             }
         }
 

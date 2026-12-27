@@ -666,6 +666,7 @@ public class MuPdfPage extends AbstractCodecPage {
             wd.w = wd.w.replace("\u00AD", "");
             if (cut) {
                 wd.w = wd.w + "-";
+                wd.cut = true;
             }
         }
         wd.setOriginal(wd);

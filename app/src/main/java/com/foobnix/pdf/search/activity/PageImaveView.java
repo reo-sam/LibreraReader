@@ -315,6 +315,10 @@ public class PageImaveView extends View {
             for (RectF rect : mark.rects) {
                 AnnotationsPainter.draw(canvas, transform(rect, number), mark.annotation);
             }
+            if (mark.annotation.hasNote() && !mark.rects.isEmpty()) {
+                AnnotationsPainter.drawNote(canvas,
+                        transform(mark.rects.get(mark.rects.size() - 1), number), mark.annotation);
+            }
         }
         for (RectF rect : ReadingHighlight.on(docPageOf(number))) {
             AnnotationsPainter.drawReading(canvas, transform(rect, number));

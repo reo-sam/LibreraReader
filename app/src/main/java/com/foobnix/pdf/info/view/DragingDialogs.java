@@ -31,6 +31,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Html;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -1685,6 +1686,52 @@ public class DragingDialogs {
         edit.changed.run();
     }
 
+    /** What the reader writes beside a mark; kept with it, in app-Annotations.json. */
+    private static void dialogNote(final DocumentController controller, final AppAnnotation mark, final Runnable changed) {
+        final Activity a = controller.getActivity();
+        if (a == null || a.isFinishing()) {
+            return;
+        }
+        final LinearLayout layout = new LinearLayout(a);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(Dips.dpToPx(20), Dips.dpToPx(8), Dips.dpToPx(20), 0);
+
+        final TextView words = new TextView(a);
+        words.setMaxLines(4);
+        words.setEllipsize(TextUtils.TruncateAt.END);
+        words.setText(BookmarksAdapter.styled(mark));
+        layout.addView(words);
+
+        final EditText note = new EditText(a);
+        note.setMinLines(4);
+        note.setMaxLines(10);
+        note.setGravity(Gravity.TOP);
+        note.setText(mark.note);
+        note.setSelection(note.getText().length());
+        layout.addView(note);
+
+        final AlertDialog dialog = new AlertDialog.Builder(a)
+                .setTitle(R.string.bookmark_with_text)
+                .setView(layout)
+                .setPositiveButton(R.string.save, (d, which) -> {
+                    mark.note = note.getText().toString().trim();
+                    // Stored under the time it was made, so this replaces it
+                    AnnotationsData.get().add(mark);
+                    AnnotationsFinder.invalidate();
+                    Keyboards.close(note);
+                    changed.run();
+                })
+                .setNegativeButton(R.string.cancel, (d, which) -> Keyboards.close(note))
+                .create();
+        // A tap beside it must not throw away what was written
+        dialog.setCanceledOnTouchOutside(false);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        }
+        dialog.show();
+        note.requestFocus();
+    }
+
     private static void dialogSelectText(final FrameLayout anchor,
                                          final DocumentController controller,
                                          boolean withAnnotation1,
@@ -1911,6 +1958,32 @@ public class DragingDialogs {
                         });
                     }
                     showPopup(popupMenu);
+                });
+
+                // A note is written on a mark: on the one tapped, or on the words selected, marked
+                // first so nothing the keyboard does to the page can lose the selection
+                final View onNote = view.findViewById(R.id.onNote);
+                if (!withAnnotation || ExtUtils.isNoTextLayerForamt(controller.getCurrentBook().getPath())) {
+                    onNote.setVisibility(View.GONE);
+                }
+                if (edit != null && edit.mark.hasNote()) {
+                    final TextView noteText = view.findViewById(R.id.noteText);
+                    noteText.setSingleLine(false);
+                    noteText.setMaxLines(6);
+                    noteText.setText(edit.mark.note.trim());
+                }
+                onNote.setOnClickListener(v -> {
+                    if (edit != null) {
+                        closeDialog();
+                        dialogNote(controller, edit.mark, edit.changed);
+                        return;
+                    }
+                    controller.markSelected(Color.parseColor(AppState.get().annotationTextColor),
+                                            AnnotationType.HIGHLIGHT, mark -> {
+                                dialogNote(controller, mark, () -> controller.markChanged(mark));
+                                return true;
+                            });
+                    closeDialog();
                 });
 
                 view.findViewById(R.id.onAddToBookmark).setOnClickListener(new OnClickListener() {
@@ -2295,12 +2368,10 @@ public class DragingDialogs {
                 // into the PDF and no other format has anywhere to put one. Librera keeps those
                 // itself now, so the only book that cannot be marked up is one with no text to
                 // mark - a comic, which is pictures.
-                // A text book - an epub, fb2, mobi - is marked up only when foliate-js lays it
-                // out: MuPDF draws it as pictures of pages that are laid out again at every font
-                // size, with nothing for a mark to stay on.
+                // A text book - an epub, fb2, mobi - is marked up whichever engine lays it out: by
+                // foliate-js on the very characters, by MuPDF on the words, found again by their
+                // letters and those around them (see MarkMatcher).
                 final String bookPath = controller.getCurrentBook().getPath();
-                final boolean textWithoutFoliate = ExtUtils.isTextFomat(bookPath)
-                        && !(controller.getCodecDocument() instanceof FoliateDocument);
                 if (edit != null) {
                     final int markColor = Color.parseColor(edit.mark.color);
                     underLine.setColorFilter(markColor);
@@ -2344,22 +2415,7 @@ public class DragingDialogs {
                         edit.removed.run();
                         closeDialog();
                     });
-                } else if (withAnnotation && !ExtUtils.isNoTextLayerForamt(bookPath) && textWithoutFoliate
-                        && FoliateContext.isWebViewSupported()) {
-                    // Still on offer, as it is one setting away: every button says which one
-                    final OnClickListener needsFoliate = v ->
-                            Toast.makeText(v.getContext(), R.string.msg_mark_needs_foliate, Toast.LENGTH_LONG).show();
-                    underLine.setOnClickListener(needsFoliate);
-                    strike.setOnClickListener(needsFoliate);
-                    selection.setOnClickListener(needsFoliate);
-                    onAddCustom.setOnClickListener(needsFoliate);
-                    for (LinearLayout line : Arrays.asList(linearLayoutColor, customsLayout)) {
-                        for (int i = 0; i < line.getChildCount(); i++) {
-                            line.getChildAt(i).setOnClickListener(needsFoliate);
-                            line.getChildAt(i).setOnLongClickListener(null);
-                        }
-                    }
-                } else if (!withAnnotation || ExtUtils.isNoTextLayerForamt(bookPath) || textWithoutFoliate) {
+                } else if (!withAnnotation || ExtUtils.isNoTextLayerForamt(bookPath)) {
                     linearLayoutColor.setVisibility(View.GONE);
                     view.findViewById(R.id.onUnderline).setVisibility(View.GONE);
                     view.findViewById(R.id.onStrike).setVisibility(View.GONE);
@@ -2857,7 +2913,6 @@ public class DragingDialogs {
                 }
 
                 LOG.d("onItem", appBookmark);
-                EpubEngineMenu.hintForMark(view.getContext(), appBookmark);
 
                 controller.goToBookmark(appBookmark, onRefeshUI);
             }
@@ -2914,7 +2969,7 @@ public class DragingDialogs {
                             String quick = controller.getString(R.string.fast_bookmark).toLowerCase();
 
                             allData.forEach(appBookmark -> {
-                                String content = appBookmark.getText().toLowerCase();
+                                String content = appBookmark.getShown(controller.getString(R.string.fast_bookmark)).toLowerCase();
                                 if (!content.equals(quick) && content.toLowerCase().contains(text)) {
                                     res.add(appBookmark);
                                 }

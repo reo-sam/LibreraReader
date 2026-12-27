@@ -1363,9 +1363,16 @@ import java.util.concurrent.Executors;
                                  new Handler(Looper.getMainLooper()).post(TTSService::updatePlaybackState);
                              }
                              if (utteranceId.startsWith(TTSEngine.FINISHED_SIGNAL)) {
-                                 ReadingHighlight.show(Integer.parseInt(
-                                         utteranceId.replace(TTSEngine.FINISHED_SIGNAL, "")));
+                                 final int part = Integer.parseInt(
+                                         utteranceId.replace(TTSEngine.FINISHED_SIGNAL, ""));
+                                 SpokenText.get().started(part);
+                                 ReadingHighlight.show(part);
                              }
+                         }
+
+                         // Android 8 on, and only from engines that report it: the word begun
+                         @Override public void onRangeStart(String utteranceId, int start, int end, int frame) {
+                             SpokenText.get().word(start);
                          }
 
                          @Override public void onError(String utteranceId) {

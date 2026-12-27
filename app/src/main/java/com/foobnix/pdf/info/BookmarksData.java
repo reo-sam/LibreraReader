@@ -277,6 +277,16 @@ public class BookmarksData {
         return all;
     }
 
+    /** Whether the sentence being read has been bookmarked already. */
+    public boolean hasBookmarkOn(final String bookPath, final String line) {
+        for (AppBookmark bookmark : getBookmarksByBook(bookPath)) {
+            if (line != null && line.equals(bookmark.line)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean hasBookmark(String lastBookPath, int page, int pages) {
         final List<AppBookmark> bookmarksByBook = getBookmarksByBook(lastBookPath);
         for (AppBookmark appBookmark : bookmarksByBook) {
