@@ -1236,10 +1236,20 @@ public class DragingDialogs {
                 });
 
                 CheckBox isFastBookmarkByTTS = view.findViewById(R.id.isFastBookmarkByTTS);
-                isFastBookmarkByTTS.setChecked(AppState.get().isFastBookmarkByTTS);
-                isFastBookmarkByTTS.setOnCheckedChangeListener(new OnCheckedChangeListener() {
-                    @Override public void onCheckedChanged(final CompoundButton buttonView, final boolean isChecked) {
-                        AppState.get().isFastBookmarkByTTS = isChecked;
+                isFastBookmarkByTTS.setChecked(AppState.get().isBookmarkByPause());
+                // One button makes the bookmark, so the other keeps its own work
+                CheckBox isFastBookmarkByNext = view.findViewById(R.id.isFastBookmarkByNext);
+                isFastBookmarkByNext.setChecked(AppState.get().isFastBookmarkByNext);
+                isFastBookmarkByTTS.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                    AppState.get().isFastBookmarkByTTS = isChecked;
+                    if (isChecked) {
+                        isFastBookmarkByNext.setChecked(false);
+                    }
+                });
+                isFastBookmarkByNext.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                    AppState.get().isFastBookmarkByNext = isChecked;
+                    if (isChecked) {
+                        isFastBookmarkByTTS.setChecked(false);
                     }
                 });
 

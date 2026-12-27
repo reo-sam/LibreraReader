@@ -729,7 +729,7 @@ public class DocumentWrapperUI {
 
         if (AppState.get().isUseVolumeKeys && KeyEvent.KEYCODE_HEADSETHOOK == keyCode) {
             if (TTSEngine.get().isPlaying()) {
-                if (AppState.get().isFastBookmarkByTTS) {
+                if (AppState.get().isBookmarkByPause()) {
                     TTSEngine.get().fastTTSBookmakr(dc);
                 } else {
                     TTSEngine.get().stop();

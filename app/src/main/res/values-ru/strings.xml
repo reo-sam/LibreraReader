@@ -519,6 +519,7 @@
    <string name="show_the_capital_letter">Использовать буквицу</string>
    <string name="size">Размер</string>
    <string name="quick_bookmark_by_the_headset">Использовать одну из кнопок гарнитуры для создания быстрых закладок к книге</string>
+   <string name="quick_bookmark_by_forward">Быстрая закладка кнопкой «Вперёд» (пауза только приостанавливает чтение)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Показывать кнопки TTS внизу страницы</string>
    <string name="slider_scale">Шкала бегунка</string>
    <string name="chapter_format">Прогресс чтения</string>

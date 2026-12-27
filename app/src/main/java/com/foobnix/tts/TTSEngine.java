@@ -158,7 +158,8 @@ public class TTSEngine {
         return bookmark;
     }
 
-    public static AppBookmark fastTTSBookmakr(Context c, String bookPath, int page, int pages) {
+    public static AppBookmark fastTTSBookmakr(Context c, String bookPath, final int currentPage, int pages) {
+        int page = currentPage;
         LOG.d("fastTTSBookmakr", page, pages);
 
         if (pages == 0) {
@@ -167,8 +168,14 @@ public class TTSEngine {
         }
         // While a book is read aloud the bookmark is for the sentence, not the page: it keeps the
         // words, and a page takes as many as there are sentences to keep
-        final String[] spoken = TTSEngine.get().isPlaying() && !TTSEngine.get().isMp3()
-                && SpokenText.get().isOn(bookPath, page - 1) ? SpokenText.get().lines() : null;
+        String[] spoken = null;
+        if (TTSService.isReading() && !TTSEngine.get().isMp3()) {
+            // The page has been turned, and nothing read of it yet: what was heard is on the last
+            if (!SpokenText.get().isOn(bookPath, page - 1) && SpokenText.get().isOn(bookPath, page - 2)) {
+                page--;
+            }
+            spoken = SpokenText.get().isOn(bookPath, page - 1) ? SpokenText.get().lines() : null;
+        }
         boolean hasBookmark = spoken != null ? BookmarksData.get().hasBookmarkOn(bookPath, spoken[1])
                 : BookmarksData.get().hasBookmark(bookPath, page, pages);
 

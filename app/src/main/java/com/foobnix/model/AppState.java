@@ -867,6 +867,11 @@ public class AppState {
     public boolean isShowSeriesNumberInTitle = true;
     public boolean enableImageScale = true;
 
+    /** Whether the play/pause button makes the bookmark: one button does, Forward before it. */
+    public boolean isBookmarkByPause() {
+        return isFastBookmarkByTTS && !isFastBookmarkByNext;
+    }
+
     public static synchronized AppState get() {
         return instance;
     }

@@ -437,7 +437,7 @@ import java.util.concurrent.Executors;
                         LOG.d(TAG, "onMediaButtonEvent", "isPlaying", isPlaying, "isFastBookmarkByTTS",
                                 AppState.get().isFastBookmarkByTTS);
 
-                        if (AppState.get().isFastBookmarkByTTS) {
+                        if (AppState.get().isBookmarkByPause()) {
                             if (isPlaying) {
                                 TTSEngine.get()
                                          .fastTTSBookmakr(getBaseContext(), AppSP.get().lastBookPath,
@@ -452,6 +452,8 @@ import java.util.concurrent.Executors;
                                 playPage("", AppSP.get().lastBookPage, null);
                             }
                         }
+                    } else if (FORWARD_KEYS.contains(event.getKeyCode()) && bookmarkByForward()) {
+                        LOG.d(TAG, "onMediaButtonEvent", "bookmark by forward");
                     } else if (KeyEvent.KEYCODE_MEDIA_NEXT == event.getKeyCode()) {
                         playPage("", AppSP.get().lastBookPage + 1, null);
                     } else if (KeyEvent.KEYCODE_MEDIA_PREVIOUS == event.getKeyCode()) {
@@ -511,7 +513,11 @@ import java.util.concurrent.Executors;
                 }
             }
 
+            // Android Auto and the system's media controls come here, not through the key events
             @Override public void onSkipToNext() {
+                if (bookmarkByForward()) {
+                    return;
+                }
                 dispatchAction(TTSNotification.TTS_NEXT);
             }
 
@@ -1069,6 +1075,29 @@ import java.util.concurrent.Executors;
      * Routes a media-session transport callback through the same intent handling that the
      * notification buttons use, so both paths behave identically (mp3 mode included).
      */
+    /** What headphones and cars send for Forward; not all of them send "next". */
+    private static final List<Integer> FORWARD_KEYS =
+            Arrays.asList(KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+                    KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD, KeyEvent.KEYCODE_MEDIA_STEP_FORWARD);
+
+    /**
+     * Whether a book is being read aloud, the moment between two pages included: the engine is
+     * silent then, and Forward pressed in it must not skip a page instead of keeping a sentence.
+     */
+    static boolean isReading() {
+        return TTSEngine.get().isPlaying() || reportedPlaying;
+    }
+
+    /** Keeps the sentence being read. @return false when Forward is to turn the page, as it did */
+    private boolean bookmarkByForward() {
+        if (!AppState.get().isFastBookmarkByNext || TTSEngine.get().isMp3() || !isReading()) {
+            return false;
+        }
+        TTSEngine.fastTTSBookmakr(getBaseContext(), AppSP.get().lastBookPath, AppSP.get().lastBookPage + 1,
+                AppSP.get().lastBookPageCount);
+        return true;
+    }
+
     void dispatchAction(String action) {
         try {
             startService(new Intent(action, null, this, TTSService.class));

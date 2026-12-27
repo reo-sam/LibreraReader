@@ -519,6 +519,7 @@
    <string name="show_the_capital_letter">Afficher la lettre majuscule</string>
    <string name="size">Taille</string>
    <string name="quick_bookmark_by_the_headset">Signet rapide par le casque</string>
+   <string name="quick_bookmark_by_forward">Signet rapide avec le bouton Avance (la pause met seulement en pause)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Afficher les boutons TTS en bas de la page</string>
    <string name="slider_scale">Échelle de curseur</string>
    <string name="chapter_format">Format de chapitre</string>
