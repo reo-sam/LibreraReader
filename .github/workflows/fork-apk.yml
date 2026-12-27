@@ -90,7 +90,7 @@ jobs:
 
       - name: Tests
         run: >
-          ./gradlew --console=plain :app:testFdroidReleaseUnitTest
+          ./gradlew --console=plain :app:testFdroidDebugUnitTest
           --tests 'com.foobnix.tts.SpokenTextTest' --tests 'com.foobnix.pdf.info.MarkMatcherTest'
           "-PforkId=$FORK_ID" "-PforkName=$FORK_NAME"
 
