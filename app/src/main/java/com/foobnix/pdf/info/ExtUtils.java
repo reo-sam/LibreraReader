@@ -327,7 +327,8 @@ public class ExtUtils {
         withLocalFile(a, new FileMeta(path), file -> {
             if (doifFileExists(a, file)) {
                 showDocumentWithoutDialog2(a, Uri.fromFile(file), bookmark.getPercent(), null,
-                                           bookmark.text, bookmark.pt);
+                                           bookmark.text,
+                                           TxtUtils.isNotEmpty(bookmark.pt) ? bookmark.pt : bookmark.line);
             }
         });
     }

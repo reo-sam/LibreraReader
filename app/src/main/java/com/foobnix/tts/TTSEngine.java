@@ -178,9 +178,6 @@ public class TTSEngine {
             if (spoken != null) {
                 bookmark.prevLine = spoken[0];
                 bookmark.line = spoken[1];
-                // Finds the page again after another font size; the page's own text, where the
-                // caller has it, takes its place
-                bookmark.pt = spoken[1];
             }
             BookmarksData.get()
                          .add(bookmark);

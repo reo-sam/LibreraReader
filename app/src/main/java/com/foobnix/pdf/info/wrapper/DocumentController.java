@@ -1385,7 +1385,8 @@ public abstract class DocumentController {
     public int getBookmarkPage(AppBookmark bookmark) {
         String text = bookmark.text;
         if (getString(R.string.fast_bookmark).equals(text)) {
-            text = null; // a label, not text of the page
+            // a label, not text of the page; what was being read is, where that was kept
+            text = bookmark.line;
         }
         return findBookmarkPage(bookmark.getPage(getPageCount()), text, bookmark.pt, bookmark.getLocation());
     }

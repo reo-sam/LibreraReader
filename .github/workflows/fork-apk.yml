@@ -53,10 +53,13 @@ jobs:
           RELEASE_KEY_PASSWORD=librera-notes
           librera_ndk_dir=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}
           PROPS
+          # The author's own keys, named by the flavours this build does not make
+          grep -oE '\b[a-z][a-z0-9_]*_(appGdriveKey|admob[A-Za-z]+Id)\b' app/build.gradle | sort -u | sed 's/$/=/' \
+            >> ~/.gradle/gradle.properties
 
       - name: Native libraries built before
         id: native
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: app/src/main/jniLibs
           key: native-arm64-${{ hashFiles('Builder/jni/**', 'Builder/link_to_mupdf_1.28.6.sh') }}
@@ -78,6 +81,12 @@ jobs:
           cp -r Builder/mupdf-1.28.6/platform/librera/libs/arm64-v8a app/src/main/jniLibs/
           ls -l app/src/main/jniLibs/arm64-v8a
           test -f app/src/main/jniLibs/arm64-v8a/libmupdf.so
+
+      - uses: actions/cache/save@v4
+        if: steps.native.outputs.cache-hit != 'true'
+        with:
+          path: app/src/main/jniLibs
+          key: ${{ steps.native.outputs.cache-primary-key }}
 
       - name: Tests
         run: >
