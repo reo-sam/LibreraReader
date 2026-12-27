@@ -99,7 +99,9 @@ jobs:
           ./gradlew --console=plain :app:assembleFdroidRelease -x lintVitalFdroidRelease -x processFdroidReleaseGoogleServices \
             "-PforkId=$FORK_ID" "-PforkName=$FORK_NAME"
           mkdir -p out
-          cp app/build/outputs/apk/fdroid/release/*arm64-v8a*.apk "out/Librera-Notes-${{ github.run_number }}.apk"
+          find . ~/Downloads -name '*.apk' -not -path './out/*' 2>/dev/null
+          APK=$(find . ~/Downloads -name '*arm64*.apk' -not -path './out/*' 2>/dev/null | head -1)
+          cp "$APK" "out/Librera-Notes-${{ github.run_number }}.apk"
           TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$TOOLS/aapt2" dump badging out/*.apk | grep -E "^package|application-label:|native-code"
           "$TOOLS/apksigner" verify --print-certs out/*.apk
