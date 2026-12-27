@@ -610,6 +610,8 @@ public class AppState {
     public List<Integer> prevKeys = PREV_KEYS;
     @IgnoreHashCode public boolean isUseVolumeKeys = true;
     @IgnoreHashCode public boolean isFastBookmarkByTTS = false;
+    /** Forward on the headphones or in the car keeps the sentence being read; pause then only pauses. */
+    @IgnoreHashCode public boolean isFastBookmarkByNext = true;
     @IgnoreHashCode public boolean isShowTtsPageControls = true;
     @IgnoreHashCode public boolean isReverseKeys = Dips.isSmallScreen();
     @IgnoreHashCode public boolean isVisibleSorting = true;
