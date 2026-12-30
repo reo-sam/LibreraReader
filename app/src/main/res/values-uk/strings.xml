@@ -520,6 +520,7 @@
    <string name="size">Розмір</string>
    <string name="quick_bookmark_by_the_headset">Швидка закладка за допомогою гарнітури</string>
    <string name="quick_bookmark_by_forward">Швидка закладка кнопкою «Вперед» (пауза лише призупиняє читання)</string>
+   <string name="tts_prepare_ahead">Готувати речення заздалегідь (без пауз із повільними голосами)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Показувати кнопки TTS унизу сторінки</string>
    <string name="slider_scale">Масштаб слайдера</string>
    <string name="chapter_format">Формат розділу</string>

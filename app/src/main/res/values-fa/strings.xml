@@ -520,6 +520,7 @@
    <string name="size">اندازه</string>
    <string name="quick_bookmark_by_the_headset">نشانک سریع توسط هدست</string>
    <string name="quick_bookmark_by_forward">نشانک سریع با دکمهٔ جلو (دکمهٔ مکث فقط مکث می‌کند)</string>
+   <string name="tts_prepare_ahead">آماده‌سازی جمله‌ها از پیش (بدون مکث با صداهای کند)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">نمایش دکمه‌های TTS در پایین صفحه</string>
    <string name="slider_scale">مقیاس لغزان</string>
    <string name="chapter_format">فرمت فصل</string>

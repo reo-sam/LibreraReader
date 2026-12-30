@@ -520,6 +520,7 @@
    <string name="size">Méid</string>
    <string name="quick_bookmark_by_the_headset">Leabharmharcanna iargúlta a chumasú (cnaipe tosaithe / stad)</string>
    <string name="quick_bookmark_by_forward">Leabharmharc tapa leis an gcnaipe Ar aghaidh (ní dhéanann sos ach cur ar sos)</string>
+   <string name="tts_prepare_ahead">Ullmhaigh abairtí roimh ré (gan bearnaí le guthanna malla)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Taispeáin cnaipí TTS ag bun an leathanaigh</string>
    <string name="slider_scale">Scála sleamhnáin</string>
    <string name="chapter_format">Finscéal</string>

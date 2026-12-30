@@ -520,6 +520,7 @@
    <string name="size">ขนาด</string>
    <string name="quick_bookmark_by_the_headset">บุ๊คมาร์คด่วนด้วยปุ่มstart stop บนสายหูฟัง</string>
    <string name="quick_bookmark_by_forward">บุ๊คมาร์คด่วนด้วยปุ่มเดินหน้า (ปุ่มหยุดชั่วคราวจะหยุดชั่วคราวเท่านั้น)</string>
+   <string name="tts_prepare_ahead">เตรียมประโยคล่วงหน้า (ไม่มีช่วงเงียบกับเสียงที่ช้า)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">แสดงปุ่ม TTS ที่ด้านล่างของหน้า</string>
    <string name="slider_scale">สเกลเลื่อน</string>
    <string name="chapter_format">รูปแบบบท</string>

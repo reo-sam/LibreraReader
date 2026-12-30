@@ -520,6 +520,7 @@
    <string name="size">크기</string>
    <string name="quick_bookmark_by_the_headset">헤드셋으로 빠른 북마크</string>
    <string name="quick_bookmark_by_forward">앞으로 버튼으로 빠른 북마크 (일시정지는 일시정지만)</string>
+   <string name="tts_prepare_ahead">문장을 미리 준비 (느린 음성에서도 끊김 없음)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">페이지 하단에 TTS 버튼 표시</string>
    <string name="slider_scale">슬라이더 크기</string>
    <string name="chapter_format">범례</string>

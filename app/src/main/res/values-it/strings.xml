@@ -520,6 +520,7 @@
    <string name="size">Dimensione</string>
    <string name="quick_bookmark_by_the_headset">Segnalibro rapido dall\'auricolare</string>
    <string name="quick_bookmark_by_forward">Segnalibro rapido con il pulsante Avanti (la pausa mette solo in pausa)</string>
+   <string name="tts_prepare_ahead">Prepara le frasi in anticipo (nessun vuoto con le voci lente)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Mostra i pulsanti TTS in fondo alla pagina</string>
    <string name="slider_scale">Scala del dispositivo di scorrimento</string>
    <string name="chapter_format">Formato del capitolo</string>

@@ -520,6 +520,7 @@
    <string name="size">尺寸</string>
    <string name="quick_bookmark_by_the_headset">启用远程书签（开始/停止按钮）</string>
    <string name="quick_bookmark_by_forward">使用前进按钮快速添加书签（暂停按钮仅暂停）</string>
+   <string name="tts_prepare_ahead">提前准备句子（慢速语音也无停顿）</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">在页面底部显示 TTS 按钮</string>
    <string name="slider_scale">进度条刻度</string>
    <string name="chapter_format">章节格式</string>

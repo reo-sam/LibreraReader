@@ -520,6 +520,7 @@
    <string name="size">بحجم</string>
    <string name="quick_bookmark_by_the_headset">المرجعية السريعة من قبل سماعة الرأس</string>
    <string name="quick_bookmark_by_forward">إشارة مرجعية سريعة بزر التقديم (زر الإيقاف المؤقت يوقف القراءة فقط)</string>
+   <string name="tts_prepare_ahead">تحضير الجمل مسبقًا (بلا فجوات مع الأصوات البطيئة)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">إظهار أزرار TTS أسفل الصفحة</string>
    <string name="slider_scale">مقياس المنزلق</string>
    <string name="chapter_format">تنسيق الفصل</string>

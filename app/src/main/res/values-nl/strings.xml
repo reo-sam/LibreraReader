@@ -520,6 +520,7 @@
    <string name="size">Grootte</string>
    <string name="quick_bookmark_by_the_headset">Snelle bladwijzer door de headset</string>
    <string name="quick_bookmark_by_forward">Snelle bladwijzer met de knop Vooruit (pauze pauzeert alleen)</string>
+   <string name="tts_prepare_ahead">Zinnen vooraf klaarmaken (geen stiltes bij trage stemmen)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">TTS-knoppen onderaan de pagina tonen</string>
    <string name="slider_scale">Schuifschaal</string>
    <string name="chapter_format">Hoofdstuk formaat</string>

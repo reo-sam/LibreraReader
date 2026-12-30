@@ -520,6 +520,7 @@
    <string name="size">Boyut</string>
    <string name="quick_bookmark_by_the_headset">Kulaklıkla hızlı yer imi</string>
    <string name="quick_bookmark_by_forward">İleri düğmesiyle hızlı yer imi (duraklatma yalnızca duraklatır)</string>
+   <string name="tts_prepare_ahead">Cümleleri önceden hazırla (yavaş seslerde boşluk olmaz)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">TTS düğmelerini sayfanın altında göster</string>
    <string name="slider_scale">Kaymak ölçeği</string>
    <string name="chapter_format">Bölüm formatı</string>

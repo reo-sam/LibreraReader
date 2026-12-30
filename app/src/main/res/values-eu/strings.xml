@@ -520,6 +520,7 @@
    <string name="size">Tamaina</string>
    <string name="quick_bookmark_by_the_headset">Urrutiko laster-markak</string>
    <string name="quick_bookmark_by_forward">Laster-marka azkarra Aurrera botoiarekin (pausak irakurketa eten besterik ez du egiten)</string>
+   <string name="tts_prepare_ahead">Prestatu esaldiak aldez aurretik (etenik gabe ahots motelekin)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Erakutsi TTS botoiak orriaren behealdean</string>
    <string name="slider_scale">Graduatzaileen eskala</string>
    <string name="chapter_format">Kapituluaren formatua</string>

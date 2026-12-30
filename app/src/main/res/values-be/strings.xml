@@ -520,6 +520,7 @@
    <string name="size">Памер</string>
    <string name="quick_bookmark_by_the_headset">Уключыць дыстанцыйныя закладкі (кнопка пуск/стоп)</string>
    <string name="quick_bookmark_by_forward">Хуткая закладка кнопкай «Наперад» (паўза толькі спыняе чытанне)</string>
+   <string name="tts_prepare_ahead">Рыхтаваць сказы загадзя (без паўз з павольнымі галасамі)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Паказваць кнопкі TTS унізе старонкі</string>
    <string name="slider_scale">Паўзунок шкалы</string>
    <string name="chapter_format">Легенда</string>

@@ -92,6 +92,7 @@ jobs:
         run: >
           ./gradlew --console=plain :app:testFdroidDebugUnitTest
           --tests 'com.foobnix.tts.SpokenTextTest' --tests 'com.foobnix.pdf.info.MarkMatcherTest'
+          --tests 'com.foobnix.tts.SpeechAheadTest'
           "-PforkId=$FORK_ID" "-PforkName=$FORK_NAME" -x processFdroidDebugGoogleServices
 
       - name: APK

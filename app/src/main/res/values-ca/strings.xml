@@ -520,6 +520,7 @@
    <string name="size">Mida</string>
    <string name="quick_bookmark_by_the_headset">Activa els marcadors remots (botó Inicia/Atura)</string>
    <string name="quick_bookmark_by_forward">Marcador ràpid amb el botó Avança (la pausa només atura la lectura)</string>
+   <string name="tts_prepare_ahead">Prepara les frases per endavant (sense buits amb veus lentes)</string>
    <string name="show_tts_buttons_at_the_bottom_of_the_page">Mostra els botons de TTS a la part inferior de la pàgina</string>
    <string name="slider_scale">Escala del lliscador</string>
    <string name="chapter_format">Llegenda</string>
