@@ -373,11 +373,20 @@ import java.util.concurrent.Executors;
         }
     }
 
+    /**
+     * Sent with ACTION_PLAY_CURRENT_PAGE. The service is exported, for the media buttons and the
+     * car, so any app can start it; this value is known in this process only, and shows that the
+     * path to open comes from the app itself.
+     */
+    private static final String EXTRA_TOKEN = "EXTRA_TOKEN";
+    private static final String TOKEN = java.util.UUID.randomUUID().toString();
+
     private static Intent playBookIntent(int page, String path, String anchor) {
         Intent intent = new Intent(LibreraApp.context, TTSService.class);
         intent.setAction(TTSService.ACTION_PLAY_CURRENT_PAGE);
         intent.putExtra(EXTRA_INT, page);
         intent.putExtra(EXTRA_PATH, path);
+        intent.putExtra(EXTRA_TOKEN, TOKEN);
         intent.putExtra(EXTRA_ANCHOR, anchor);
         return intent;
     }
@@ -470,6 +479,10 @@ import java.util.concurrent.Executors;
 
             @Override public void onPlayFromMediaId(String mediaId, Bundle extras) {
                 LOG.d(TAG, "onPlayFromMediaId", mediaId);
+                if (TxtUtils.isNotEmpty(mediaId) && !isKnownBook(mediaId)) {
+                    LOG.d(TAG, "onPlayFromMediaId", "not a book of the library or of recent");
+                    return;
+                }
                 if (TxtUtils.isNotEmpty(mediaId) && !mediaId.equals(AppSP.get().lastBookPath)) {
                     // Switching books: start the newly chosen one from its saved position.
                     AppSP.get().lastBookPath = mediaId;
@@ -563,8 +576,14 @@ import java.util.concurrent.Executors;
         // PlaybackStateCompat.Builder().setActions(PlaybackStateCompat.ACTION_PLAY_PAUSE).setState(PlaybackStateCompat.STATE_CONNECTING,
         // 0, 0f).build());
 
-        TTSEngine.get()
-                 .getTTS();
+        // Binding to an engine asks the system about every engine installed, and a phone slow to
+        // answer kept the main thread here (ANR, 10.2.51). A track's player is made at once: the
+        // key that started the service is about to use it
+        if (TTSEngine.get().isMp3()) {
+            TTSEngine.get().getTTS();
+        } else {
+            new Thread(() -> TTSEngine.get().getTTS(), "@T TTS bind").start();
+        }
 
         if (Build.VERSION.SDK_INT >= 24) {
             MediaPlayer mp = new MediaPlayer();
@@ -626,7 +645,32 @@ import java.util.concurrent.Executors;
 
     @Override public BrowserRoot onGetRoot(String clientPackageName, int clientUid, Bundle rootHints) {
         LOG.d(TAG, "onGetRoot", clientPackageName, clientUid);
+        if (!MediaBrowserCallers.isAllowed(this, clientPackageName, clientUid)) {
+            LOG.d(TAG, "onGetRoot", "refused");
+            return null;
+        }
         return new BrowserRoot(MEDIA_ROOT_ID, null);
+    }
+
+    /** A book of the library or of recent, by the path the browse list gives it, and no file of the app's own. */
+    private boolean isKnownBook(String path) {
+        try {
+            if (!path.startsWith("content:") && ExtUtils.isInAppDataDir(this, new java.io.File(path))) {
+                return false;
+            }
+            final FileMeta book = AppDB.get().load(path);
+            if (book != null && Boolean.TRUE.equals(book.getIsSearchBook())) {
+                return true;
+            }
+            for (FileMeta recent : AppData.get().getAllRecent(true)) {
+                if (path.equals(recent.getPath())) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            LOG.e(e);
+        }
+        return false;
     }
 
     @Override public void onLoadChildren(String parentId,
@@ -909,6 +953,17 @@ import java.util.concurrent.Executors;
             playPage("", AppSP.get().lastBookPage - 1, null);
         }
 
+        if (ACTION_PLAY_CURRENT_PAGE.equals(intent.getAction())
+                && !TOKEN.equals(intent.getStringExtra(EXTRA_TOKEN))) {
+            LOG.d(TAG, "onStartCommand", "not from the app itself: ignored");
+            if (!TTSEngine.get().isPlaying()) {
+                stopForeground(true);
+                isStartForeground = false;
+                stopSelf(lastStartId);
+            }
+            return START_NOT_STICKY;
+        }
+
         if (ACTION_PLAY_CURRENT_PAGE.equals(intent.getAction())) {
             if (TTSEngine.get()
                          .isMp3Play()) {
@@ -1172,6 +1227,12 @@ import java.util.concurrent.Executors;
 
     @TargetApi(Build.VERSION_CODES.ICE_CREAM_SANDWICH_MR1)
     private void playPage(String preText, int pageNumber, String anchor) {
+        if (bookExecutor.isShutdown()) {
+            // A headset key, or the engine's last word, that came after the service was stopped:
+            // there is nothing left to read with (RejectedExecutionException, 10.2.51)
+            LOG.d(TAG, "playPage", "the service is gone");
+            return;
+        }
         //releaseWakeLock();
         acquireWakeLock();
         mMediaSessionCompat.setActive(true);
@@ -1419,8 +1480,13 @@ import java.util.concurrent.Executors;
         ReadingHighlight.prepare(pageNumber, readingWords, firstPart);
 
         if (Build.VERSION.SDK_INT >= 15) {
-            TTSEngine.get()
-                     .setProgressListener(new UtteranceProgressListener() {
+            if (TTSEngine.get().getTTS() == null) {
+                LOG.d(TAG, "speakPage", "no engine to read with");
+                stopMediaSesstionAndReleaweWakeLock();
+                EventBus.getDefault().post(new TtsStatus());
+                return;
+            }
+            TTSEngine.get().setProgressListener(new UtteranceProgressListener() {
                          @Override public void onStart(String utteranceId) {
                              LOG.d(TAG, "onUtteranceCompleted onStart", utteranceId);
                              // Reading was asked for before the engine was ready, and the state

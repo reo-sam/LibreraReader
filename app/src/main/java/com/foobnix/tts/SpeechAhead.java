@@ -122,7 +122,8 @@ final class SpeechAhead {
     private Listener listener;
     private List<Item> items = Collections.emptyList();
     private int at;
-    private boolean busy;
+    /** Read without the lock: it is asked all the time on the main thread. */
+    private volatile boolean busy;
     /** Goes up whenever what is played is no longer what was asked for. */
     private volatile int run;
     private boolean wasCut;
@@ -213,9 +214,7 @@ final class SpeechAhead {
     }
 
     boolean isBusy() {
-        synchronized (lock) {
-            return busy;
-        }
+        return busy;
     }
 
     /** The engine finished something. */

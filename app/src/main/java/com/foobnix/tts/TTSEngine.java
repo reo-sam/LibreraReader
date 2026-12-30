@@ -13,6 +13,8 @@ import android.media.MediaPlayer.OnCompletionListener;
 import android.provider.Settings;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.TextToSpeech.EngineInfo;
@@ -59,6 +61,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Executor;
 import java.util.Map;
 import java.util.Set;
 import java.util.Timer;
@@ -78,7 +81,7 @@ public class TTSEngine {
     volatile TextToSpeech ttsEngine;
     // The engine Librera asked for by name, or null when it left the choice to the system.
     private volatile String enginePackage;
-    private boolean initialized;
+    private volatile boolean initialized;
     private boolean initializationFailed;
     private String pendingText;
     private int generation;
@@ -99,7 +102,22 @@ public class TTSEngine {
      */
     private volatile boolean mp3Started;
     Timer mTimer;
+    /**
+     * Never waited for by a thread the engine calls back on: TextToSpeech holds a lock of its own
+     * around onInit, and takes the same one for every request. See {@link #callbacks}.
+     */
     Object helpObject = new Object();
+    /**
+     * Where an engine's onInit is answered. Not in the call itself: it may come on a thread of
+     * the engine's, holding TextToSpeech's lock, and wait there for helpObject, while the main
+     * thread holds helpObject and waits for that lock - neither ever went on (ANR, 10.2.51).
+     */
+    Executor callbacks = task -> new Handler(Looper.getMainLooper()).post(task);
+    /**
+     * Where an engine is let go of. While it is still connecting, TextToSpeech holds its lock
+     * through calls to the engine, and a slow one kept the main thread waiting.
+     */
+    Executor releases = task -> new Thread(task, "@T TTS release").start();
     HashMap<String, String> map = new HashMap<String, String>();
     HashMap<String, String> mapTemp = new HashMap<String, String>();
 
@@ -112,9 +130,7 @@ public class TTSEngine {
      *         asked about the voice or the language.
      */
     public boolean isInitialized() {
-        synchronized (helpObject) {
-            return ttsEngine != null && initialized;
-        }
+        return ttsEngine != null && initialized;
     }
 
     /**
@@ -227,10 +243,17 @@ public class TTSEngine {
             pendingText = null;
             lateInitListeners.clear();
             stopAhead();
-            if (ttsEngine != null) {
-                ttsEngine.shutdown();
-            }
+            final TextToSpeech old = ttsEngine;
             ttsEngine = null;
+            if (old != null) {
+                releases.execute(() -> {
+                    try {
+                        old.shutdown();
+                    } catch (Exception e) {
+                        LOG.e(e);
+                    }
+                });
+            }
             enginePackage = null;
         }
 
@@ -277,21 +300,20 @@ public class TTSEngine {
             enginePackage = fallback;
             final int currentGeneration = ++generation;
             initialized = false;
-            OnInitListener init = status -> {
+            OnInitListener init = status -> callbacks.execute(() -> {
                 final List<OnInitListener> waiting = new ArrayList<OnInitListener>();
                 synchronized (helpObject) {
                     if (generation != currentGeneration) {
                         return;
                     }
-                    initialized = status == TextToSpeech.SUCCESS;
-                    initializationFailed = !initialized;
-                    if (initialized) {
-                        // Before anyone waiting hears of it, so the first sentence is already
-                        // read in the language and the voice that were picked
-                        applyVoiceSettings(ttsEngine);
-                    }
-                    if (!initialized) {
+                    initializationFailed = status != TextToSpeech.SUCCESS;
+                    if (initializationFailed) {
                         pendingText = null;
+                    } else {
+                        // Before anyone hears of it, so the first sentence is already read in
+                        // the language and the voice that were picked
+                        applyVoiceSettings(ttsEngine);
+                        initialized = true;
                     }
                     waiting.add(callback);
                     waiting.addAll(lateInitListeners);
@@ -310,17 +332,31 @@ public class TTSEngine {
                         }
                     }
                 }
-            };
-            if (fallback != null) {
-                LOG.d(TAG, chosen != null ? "TTS engine chosen" : "default TTS engine unusable, falling back to", fallback);
-                ttsEngine = new TextToSpeech(LibreraApp.context, init, fallback);
-            } else {
-                ttsEngine = new TextToSpeech(LibreraApp.context, init);
+            });
+            try {
+                if (fallback != null) {
+                    LOG.d(TAG, chosen != null ? "TTS engine chosen" : "default TTS engine unusable, falling back to", fallback);
+                }
+                ttsEngine = bind(init, fallback);
+            } catch (SecurityException e) {
+                // An engine that lets no other app bind to it (crash in getTTS, 10.2.51): there
+                // is no speech then, as with no engine at all
+                LOG.e(e);
+                ttsEngine = null;
+                enginePackage = null;
+                lateInitListeners.clear();
+                callbacks.execute(() -> notifyInit(callback, TextToSpeech.ERROR));
             }
         }
 
         return ttsEngine;
 
+    }
+
+    /** @param engine the engine's package, or null for the system's default */
+    TextToSpeech bind(OnInitListener init, String engine) {
+        return engine != null ? new TextToSpeech(LibreraApp.context, init, engine)
+                : new TextToSpeech(LibreraApp.context, init);
     }
 
     private static void notifyInit(OnInitListener waiter, int status) {
@@ -770,7 +806,11 @@ public class TTSEngine {
                 } else {
                     ttsEngine.setOnUtteranceCompletedListener(null);
                 }
-                ttsEngine.stop();
+                // An engine still connecting has been given nothing to say, and asking it to stop
+                // waits until it is connected
+                if (initialized) {
+                    ttsEngine.stop();
+                }
                 EventBus.getDefault()
                         .post(new TtsStatus());
             }
@@ -1058,12 +1098,15 @@ public class TTSEngine {
             return player != null && (mpPrepared ? mp3Started && !mp3PausedForFocus : mpStartWhenPrepared);
         }
 
-        synchronized (helpObject) {
-            if (ttsEngine == null) {
-                return false;
-            }
-            return ahead != null && ahead.isBusy() || ttsEngine.isSpeaking();
+        // Sentences made ahead are played here, not by the engine
+        final SpeechAhead playing = ahead;
+        if (playing != null && playing.isBusy()) {
+            return true;
         }
+        // Asked all the time on the main thread. An engine still connecting speaks nothing yet,
+        // and asking it would wait until it is connected (ANR, 10.2.51)
+        final TextToSpeech engine = ttsEngine;
+        return engine != null && initialized && engine.isSpeaking();
     }
 
     public boolean hasNoEngines() {

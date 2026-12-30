@@ -263,6 +263,9 @@ public class EventDraw implements IEvent {
             RectF last = null;
             for (final RectF normalized : mark.rects) {
                 final RectF rect = page.getPageRegion(pageBounds, new RectF(normalized));
+                if (rect == null) {
+                    continue; // on the other half of a page cut in two
+                }
                 rect.offset(-viewState.viewBase.x, -viewState.viewBase.y);
                 AnnotationsPainter.draw(canvas, rect, mark.annotation);
                 last = rect;
@@ -274,6 +277,9 @@ public class EventDraw implements IEvent {
     private void drawReading(final Page page) {
         for (final RectF normalized : ReadingHighlight.on(page.index.docIndex)) {
             final RectF rect = page.getPageRegion(pageBounds, new RectF(normalized));
+            if (rect == null) {
+                continue; // on the other half of a page cut in two (crash while reading aloud, 10.2.51)
+            }
             rect.offset(-viewState.viewBase.x, -viewState.viewBase.y);
             AnnotationsPainter.drawReading(canvas, rect);
         }
@@ -286,8 +292,10 @@ public class EventDraw implements IEvent {
 
         if (page.selectionAnnotion != null) {
             final RectF rect = page.getPageRegion(pageBounds, new RectF(page.selectionAnnotion));
-            rect.offset(-viewState.viewBase.x, -viewState.viewBase.y);
-            canvas.drawRect(rect, p);
+            if (rect != null) {
+                rect.offset(-viewState.viewBase.x, -viewState.viewBase.y);
+                canvas.drawRect(rect, p);
+            }
         }
 
         if (page.selectedText.isEmpty()) {
@@ -295,6 +303,9 @@ public class EventDraw implements IEvent {
         }
         for (RectF selected : page.selectedText) {
             final RectF rect = page.getPageRegion(pageBounds, new RectF(selected));
+            if (rect == null) {
+                continue;
+            }
             rect.offset(-viewState.viewBase.x, -viewState.viewBase.y);
             canvas.drawRect(rect, p);
         }

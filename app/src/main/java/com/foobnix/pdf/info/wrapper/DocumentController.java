@@ -1218,12 +1218,22 @@ public abstract class DocumentController {
                 if (!path.toString().equals(getCurrentBook().getAbsolutePath())) {
                     LOG.d("Save TO new file", path.toString());
                     File newBook = new File(path.toString());
-                    newBook.delete();
                     try {
+                        // Never over another file: the name was free when it was chosen
+                        if (!newBook.createNewFile()) {
+                            throw new IOException(activity.getString(R.string.the_file_already_exists_));
+                        }
                         copy(getCurrentBook(), newBook);
 
                     } catch (IOException e) {
+                        LOG.e(e);
                         Toast.makeText(activity, e.getMessage(), Toast.LENGTH_SHORT).show();
+                        // Nothing is saved yet: the question again, about the book itself
+                        path.setLength(0);
+                        path.append(book.getAbsolutePath());
+                        builder.setMessage(path.toString());
+                        builder.show();
+                        return;
                     }
 
                 }
@@ -1245,6 +1255,12 @@ public abstract class DocumentController {
 
                     @Override
                     public boolean onResultRecive(String result) {
+                        // Another book of that name was deleted, and this one written in its place.
+                        // Compared as text: storage that ignores letter case calls BOOK.pdf there too.
+                        if (!result.equals(book.getAbsolutePath()) && new File(result).exists()) {
+                            Toast.makeText(activity, R.string.the_file_already_exists_, Toast.LENGTH_LONG).show();
+                            return true;
+                        }
 
                         path.setLength(0);
                         path.append(result);
@@ -1515,7 +1531,7 @@ public abstract class DocumentController {
             SharedBooks.save(bs);
             // The row the shelves are drawn from is brought up to the file straight away, so a
             // book closed shows where it was left without waiting for the shelf to be scanned.
-            SharedBooks.syncToDb(bs.path);
+            SharedBooks.syncToDbInBackground(bs);
 
             //AppBook bs = SettingsManager.getBookSettings(getCurrentBook().getPath());
             //bs.updateFromAppState();
@@ -1811,7 +1827,10 @@ public abstract class DocumentController {
     }
 
     public void addRecent(final String path) {
-        AppDB.get().addRecent(path);
+        // The list is a file written whole, and the widgets and shortcuts follow it: not on the
+        // main thread, where it froze the book's opening (ANR, 10.2.51). On the thread the strip
+        // of covers is read on, so it finds the book already there
+        AppsConfig.executorServiceSingle.execute(() -> AppDB.get().addRecent(path));
         // BookmarksData.get().addRecent(uri);
     }
 
